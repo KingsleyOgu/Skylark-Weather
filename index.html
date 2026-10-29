@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Skylark Weather – Free Live Forecast for Any City</title>
+<meta name="description" content="Skylark is a free weather forecast for any city: live conditions, hourly and 7-day outlook, under an animated sky. No sign-up, no ads, no tracking.">
+<meta name="theme-color" content="#1f6fd6">
+<link rel="canonical" href="https://skylark.example/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skylark Weather – Free Live Forecast for Any City">
+<meta property="og:description" content="Live weather and a 7-day forecast for any city, under a sky that moves with the weather.">
+<meta property="og:url" content="https://skylark.example/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="mask-icon" href="assets/icons/safari-pinned-tab.svg" color="#1f6fd6">
+<link rel="manifest" href="assets/icons/site.webmanifest">
+<meta name="msapplication-TileColor" content="#1f6fd6">
+<meta name="msapplication-config" content="assets/icons/browserconfig.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="assets/css/style.css" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Skylark Weather","url":"https://skylark.example/","applicationCategory":"WeatherApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free live weather and 7-day forecast for any city."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is Skylark really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. There is no account, no ads and no subscription. Skylark runs in your browser and uses free public weather services."}},
+{"@type":"Question","name":"Where does the weather data come from?","acceptedAnswer":{"@type":"Answer","text":"Forecasts and city search come from Open-Meteo. The Use my location button uses BigDataCloud to turn your coordinates into a place name."}},
+{"@type":"Question","name":"How accurate is the forecast?","acceptedAnswer":{"@type":"Answer","text":"Today and tomorrow are generally reliable. Accuracy drops across a 7-day window, especially for the timing of rain. Check official warnings for severe weather."}},
+{"@type":"Question","name":"Does Skylark store or share my location?","acceptedAnswer":{"@type":"Answer","text":"Only when you tap Use my location, and then your coordinates go to BigDataCloud and Open-Meteo. Your last place and unit choice stay in your own browser."}},
+{"@type":"Question","name":"Can I switch between °C and °F?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use the °C/°F toggle in the header. Temperature and wind speed both change, and your choice is remembered."}}]}</script>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<a class="visually-hidden-focusable" href="#main">Skip to content</a>
+<header class="container py-3 d-flex align-items-center justify-content-between">
+  <a class="brand" href="#/">Skylark</a>
+  <nav class="d-flex align-items-center gap-3" aria-label="Main">
+    <a href="#/faq">FAQ</a>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Units">
+      <button type="button" class="btn" data-u="c" aria-pressed="true">°C</button>
+      <button type="button" class="btn" data-u="f" aria-pressed="false">°F</button>
+    </div>
+  </nav>
+</header>
+
+<main id="main" class="container pb-5" tabindex="-1">
+
+<section data-view="/">
+  <h1 class="visually-hidden">Skylark weather: live conditions and 7-day forecast</h1>
+  <form id="sf" class="search" role="search" autocomplete="off">
+    <label for="q" class="visually-hidden">Search for a city</label>
+    <input id="q" class="form-control form-control-lg rounded-pill" placeholder="Search a city, e.g. Lagos" aria-controls="sug">
+    <button type="button" id="geo" data-geo class="btn rounded-pill" aria-label="Use my location" title="Use my location"><svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-5.6 7-11.5a7 7 0 1 0-14 0c0 5.9 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/></svg></button>
+    <ul id="sug" class="list-group" role="listbox" aria-label="Matching places" hidden></ul>
+  </form>
+  <p id="msg" class="small mt-2 mb-0" role="status"></p>
+  <p id="greet" class="greet"></p>
+
+  <div id="empty" class="empty">
+    <p class="lead">Pick a place and the sky outside will follow.</p>
+    <button type="button" class="btn btn-light btn-lg rounded-pill mb-3" data-geo><span><svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-5.6 7-11.5a7 7 0 1 0-14 0c0 5.9 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/></svg> Use my exact location</span></button>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm" data-c="Lagos, Nigeria|6.5244|3.3792">Lagos</button>
+      <button class="btn btn-sm" data-c="London, United Kingdom|51.5072|-0.1276">London</button>
+      <button class="btn btn-sm" data-c="New York, United States|40.7128|-74.006">New York</button>
+      <button class="btn btn-sm" data-c="Tokyo, Japan|35.6762|139.6503">Tokyo</button>
+    </div>
+  </div>
+
+  <div id="wx" hidden>
+    <div class="hero">
+<div id="char" class="char" data-s="sun" aria-hidden="true">
+<svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" color="#ff7a59">
+<defs>
+<g id="bd"><rect x="82" y="140" width="16" height="56" rx="7" fill="#3d5a80"/><rect x="102" y="140" width="16" height="56" rx="7" fill="#3d5a80"/><ellipse cx="88" cy="198" rx="13" ry="6" fill="#1f2937"/><ellipse cx="112" cy="198" rx="13" ry="6" fill="#1f2937"/><rect x="76" y="86" width="48" height="62" rx="18" fill="currentColor"/><rect x="93" y="78" width="14" height="12" fill="#f4c7a1"/></g>
+<g id="hd"><circle cx="74" cy="62" r="5" fill="#f4c7a1"/><circle cx="126" cy="62" r="5" fill="#f4c7a1"/><circle cx="100" cy="60" r="26" fill="#f4c7a1"/><path d="M74 55a26 26 0 0 1 52 0c-7-8-16-11-26-11s-19 3-26 11z" fill="#3a2a22"/><circle cx="82" cy="68" r="4" fill="#f59f8b" opacity=".55"/><circle cx="118" cy="68" r="4" fill="#f59f8b" opacity=".55"/></g>
+<g id="ar"><rect x="-6" y="0" width="12" height="46" rx="6" fill="currentColor"/><circle cx="0" cy="48" r="7" fill="#f4c7a1"/></g>
+<g id="umb"><line x1="134" y1="10" x2="134" y2="118" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/><path d="M134 118v5q0 6-7 6" stroke="#374151" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M82 30Q134-28 186 30Q170 22 160 30Q147 22 134 30Q121 22 108 30Q95 22 82 30z" fill="#ff3d71"/><path d="M134 4V30M108 30Q112 12 134 4M160 30Q156 12 134 4" stroke="#c9184a" stroke-width="2" fill="none"/><circle cx="134" cy="4" r="3" fill="#374151"/></g>
+</defs>
+
+<g class="sc sc-sleep">
+<path d="M170 30a16 16 0 1 0 0 28a13 13 0 0 1 0-28z" fill="#ffe9a8"/>
+<circle class="tw" cx="130" cy="24" r="2.2" fill="#fff"/><circle class="tw d2" cx="190" cy="78" r="2" fill="#fff"/><circle class="tw d3" cx="146" cy="64" r="1.6" fill="#fff"/>
+<ellipse cx="100" cy="206" rx="88" ry="6" fill="rgba(0,0,0,.22)"/>
+<rect x="20" y="170" width="10" height="34" rx="4" fill="#5e3b22"/><rect x="170" y="170" width="10" height="34" rx="4" fill="#5e3b22"/>
+<rect x="10" y="98" width="16" height="80" rx="7" fill="#7a4e2d"/><rect x="14" y="150" width="172" height="26" rx="8" fill="#7a4e2d"/>
+<rect x="24" y="134" width="160" height="24" rx="11" fill="#eef2ff"/><ellipse cx="56" cy="130" rx="27" ry="11" fill="#fff"/>
+<circle cx="58" cy="118" r="22" fill="#f4c7a1"/>
+<path d="M37 110Q40 88 62 90Q86 92 94 116Q64 100 37 110z" fill="#4361ee"/><circle cx="95" cy="117" r="6" fill="#fff"/>
+<path d="M49 120q4 4 8 0M63 120q4 4 8 0" stroke="#3a2a22" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M55 130q4 3 8 0" stroke="#3a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="46" cy="126" r="4" fill="#f59f8b" opacity=".6"/><circle cx="72" cy="126" r="4" fill="#f59f8b" opacity=".6"/>
+<g class="breath"><rect x="76" y="118" width="108" height="42" rx="18" fill="#4361ee"/><rect x="76" y="134" width="108" height="7" fill="#5a7bff"/><rect x="76" y="118" width="14" height="42" rx="7" fill="#7b9bff"/></g>
+<g fill="#fff" font-family="Bricolage Grotesque,sans-serif" font-weight="800"><text class="z" x="88" y="94" font-size="16">z</text><text class="z d2" x="98" y="80" font-size="22">z</text><text class="z d3" x="110" y="64" font-size="28">Z</text></g>
+</g>
+
+<g class="sc sc-sun">
+<ellipse cx="100" cy="206" rx="46" ry="6" fill="rgba(0,0,0,.22)"/>
+<g class="idle"><use href="#bd"/><use href="#ar" x="70" y="92"/><rect x="57" y="128" width="14" height="22" rx="3" fill="#ff9f1c"/><rect x="60" y="121" width="8" height="8" rx="2" fill="#fff"/>
+<g class="wave" style="transform-origin:130px 96px"><g transform="translate(130 96) scale(1,-1)"><use href="#ar"/></g></g>
+<use href="#hd"/>
+<g class="eyes"><rect x="81" y="54" width="17" height="11" rx="5" fill="#111"/><rect x="102" y="54" width="17" height="11" rx="5" fill="#111"/><path d="M98 59h4" stroke="#111" stroke-width="2"/></g>
+<path d="M91 72q9 8 18 0" stroke="#5a2d1f" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+<g fill="#ffd166"><path class="tw" d="M30 50l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="tw d2" d="M168 120l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+</g>
+
+<g class="sc sc-hot">
+<ellipse cx="100" cy="206" rx="46" ry="6" fill="rgba(0,0,0,.22)"/>
+<g class="idle"><use href="#bd"/><use href="#ar" x="70" y="92"/><use href="#ar" x="130" y="92"/>
+<path d="M119 128h18l-9 20z" fill="#e9a85b"/><circle cx="128" cy="121" r="10" fill="#ff8fb1"/><circle cx="128" cy="110" r="8" fill="#ffe3ec"/><circle cx="128" cy="101" r="3" fill="#e63946"/><circle cx="128" cy="138" r="7" fill="#f4c7a1"/>
+<use href="#hd"/>
+<path d="M83 62q5-5 10 0M107 62q5-5 10 0" stroke="#3a2a22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<path d="M92 72q8 7 16 0z" fill="#7a2e2e"/>
+<path class="sweat" d="M76 46q-5 8 0 10q5-2 0-10z" fill="#8ecae6"/><path class="sweat d2" d="M124 42q-5 8 0 10q5-2 0-10z" fill="#8ecae6"/></g>
+</g>
+
+<g class="sc sc-rain">
+<ellipse cx="100" cy="204" rx="52" ry="7" fill="rgba(160,200,255,.45)"/><ellipse class="rip" cx="100" cy="204" rx="22" ry="3" fill="none" stroke="#e6f3ff" stroke-width="1.5"/>
+<g stroke="#bfe3ff" stroke-width="2.5" stroke-linecap="round"><line class="dr" x1="40" y1="0" x2="37" y2="10"/><line class="dr d2" x1="172" y1="0" x2="169" y2="10"/><line class="dr d3" x1="18" y1="0" x2="15" y2="10"/></g>
+<g class="idle"><use href="#bd"/><use href="#ar" x="70" y="92"/>
+<g transform="rotate(-14 134 116)"><g class="sway"><use href="#umb"/></g></g>
+<line x1="124" y1="98" x2="137" y2="114" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><circle cx="138" cy="115" r="7" fill="#f4c7a1"/>
+<use href="#hd"/>
+<g class="eyes"><circle cx="91" cy="60" r="3" fill="#3a2a22"/><circle cx="109" cy="60" r="3" fill="#3a2a22"/></g>
+<path d="M91 71q9 8 18 0" stroke="#5a2d1f" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+</g>
+
+<g class="sc sc-storm">
+<path class="bolt" d="M34 4l-20 44h15l-9 36 30-52H34l14-28z" fill="#ffe066"/>
+<g stroke="#e6f3ff" stroke-width="2.5" stroke-linecap="round" opacity=".8"><line class="wl" x1="150" y1="150" x2="190" y2="150"/><line class="wl d2" x1="130" y1="120" x2="180" y2="120"/><line class="wl d3" x1="160" y1="175" x2="196" y2="175"/></g>
+<ellipse cx="100" cy="204" rx="52" ry="7" fill="rgba(160,200,255,.45)"/>
+<g class="lean"><use href="#bd"/><use href="#ar" x="70" y="92"/>
+<g transform="rotate(-30 134 116)"><g class="shake"><use href="#umb"/></g></g>
+<line x1="124" y1="98" x2="137" y2="114" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><circle cx="138" cy="115" r="7" fill="#f4c7a1"/>
+<use href="#hd"/><path d="M76 44l8-8M124 44l-8-8M100 34v-9" stroke="#3a2a22" stroke-width="4" stroke-linecap="round"/>
+<circle cx="90" cy="60" r="6" fill="#fff" stroke="#3a2a22" stroke-width="1.5"/><circle cx="110" cy="60" r="6" fill="#fff" stroke="#3a2a22" stroke-width="1.5"/><circle cx="91" cy="61" r="2.6" fill="#3a2a22"/><circle cx="109" cy="61" r="2.6" fill="#3a2a22"/>
+<path d="M82 54l12-5M118 54l-12-5" stroke="#3a2a22" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="100" cy="76" rx="5" ry="6.5" fill="#7a2e2e"/></g>
+</g>
+
+<g class="sc sc-snow">
+<ellipse cx="100" cy="206" rx="46" ry="6" fill="rgba(0,0,0,.22)"/>
+<g fill="#fff"><circle class="sf" cx="30" cy="0" r="3"/><circle class="sf d2" cx="170" cy="0" r="2.5"/><circle class="sf d3" cx="60" cy="0" r="2"/><circle class="sf d2" cx="150" cy="0" r="3"/><circle class="sf" cx="188" cy="0" r="2"/></g>
+<g class="shiver"><use href="#bd"/><use href="#ar" x="70" y="92"/><use href="#ar" x="130" y="92"/><circle cx="70" cy="140" r="8.5" fill="#e63946"/><circle cx="130" cy="140" r="8.5" fill="#e63946"/>
+<rect x="82" y="80" width="36" height="13" rx="6" fill="#e63946"/><rect x="106" y="88" width="11" height="32" rx="5" fill="#c1121f"/>
+<use href="#hd"/>
+<path d="M73 52a27 27 0 0 1 54 0z" fill="#4cc9f0"/><rect x="71" y="47" width="58" height="10" rx="5" fill="#e0f4ff"/><circle cx="100" cy="22" r="7" fill="#fff"/>
+<circle cx="82" cy="68" r="5.5" fill="#8ecae6" opacity=".7"/><circle cx="118" cy="68" r="5.5" fill="#8ecae6" opacity=".7"/>
+<g class="eyes"><circle cx="91" cy="62" r="3" fill="#3a2a22"/><circle cx="109" cy="62" r="3" fill="#3a2a22"/></g>
+<path d="M91 75q3-3 6 0t6 0t6 0" stroke="#5a2d1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<circle class="pf" cx="116" cy="76" r="4" fill="#fff" opacity=".8"/></g>
+</g>
+
+<g class="sc sc-cool">
+<ellipse cx="100" cy="206" rx="46" ry="6" fill="rgba(0,0,0,.22)"/>
+<g class="idle"><use href="#bd"/><rect x="74" y="88" width="17" height="60" rx="8" fill="#5b7db1"/><rect x="109" y="88" width="17" height="60" rx="8" fill="#5b7db1"/>
+<use href="#ar" x="70" y="92" color="#5b7db1"/>
+<line x1="124" y1="98" x2="131" y2="118" stroke="#5b7db1" stroke-width="12" stroke-linecap="round"/>
+<rect x="130" y="110" width="18" height="20" rx="4" fill="#fff"/><rect x="130" y="118" width="18" height="6" fill="#e76f51"/><path d="M148 114q9 0 9 8t-9 8" stroke="#fff" stroke-width="3" fill="none"/><circle cx="131" cy="122" r="6.5" fill="#f4c7a1"/>
+<path class="steam" d="M136 106q-4-5 0-10q4-5 0-10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/><path class="steam d2" d="M143 106q-4-5 0-10q4-5 0-10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+<use href="#hd"/>
+<g class="eyes"><circle cx="91" cy="60" r="3" fill="#3a2a22"/><circle cx="109" cy="60" r="3" fill="#3a2a22"/></g>
+<path d="M91 71q9 8 18 0" stroke="#5a2d1f" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+</g>
+</svg>
+</div>
+      <h2 id="place" class="place"></h2>
+      <div class="temp"><span id="t"></span><sup>°</sup></div>
+      <p id="cond" class="cond"></p>
+      <p id="hl" class="mb-0"></p>
+    </div>
+    <section class="panel tips" aria-labelledby="tp"><h2 id="tp">What to do today</h2><p id="sum" class="mb-2"></p><ul id="tl" class="tiplist"></ul></section>
+    <section class="panel" aria-labelledby="hh"><h2 id="hh">Next 24 hours <small>Tap an hour for details</small></h2><div id="hr" class="hours"></div></section>
+    <section class="panel" aria-labelledby="mh"><h2 id="mh">Right now, in plain words</h2><div id="mt" class="metrics"></div></section>
+    <div class="row g-0 column-gap-0">
+      <div class="col-lg-7 pe-lg-3"><section class="panel" aria-labelledby="dh"><h2 id="dh">7-day forecast <small>Tap a day</small></h2><ul id="dy" class="days"></ul></section></div>
+      <div class="col-lg-5 ps-lg-3"><section class="panel" aria-labelledby="sn"><h2 id="sn">Sunrise and sunset</h2><div id="sun"></div></section></div>
+    </div>
+  </div>
+  <noscript><p class="panel">Skylark needs JavaScript to load live weather. Please enable it and reload.</p></noscript>
+</section>
+
+<section data-view="/faq" class="doc panel" hidden>
+  <h1>Frequently asked questions</h1>
+  <details><summary>Is Skylark really free?</summary><p>Yes. There is no account, no ads and no subscription. Skylark runs in your browser and uses free public weather services.</p></details>
+  <details><summary>Where does the weather data come from?</summary><p>Forecasts and city search come from Open-Meteo. The “Use my location” button uses BigDataCloud to turn your coordinates into a place name.</p></details>
+  <details><summary>How accurate is the forecast?</summary><p>Today and tomorrow are generally reliable. Accuracy drops across a 7-day window, especially for the timing of rain. Check official warnings for severe weather.</p></details>
+  <details><summary>Does Skylark store or share my location?</summary><p>Only when you tap “Use my location”, and then your coordinates go to BigDataCloud and Open-Meteo. Your last place and unit choice stay in your own browser.</p></details>
+  <details><summary>Can I switch between °C and °F?</summary><p>Yes. Use the °C/°F toggle in the header. Temperature and wind speed both change, and your choice is remembered.</p></details>
+</section>
+
+<section data-view="/privacy" class="doc panel" hidden>
+  <h1>Privacy policy</h1>
+  <p>Last updated: October 27, 2026.</p>
+  <h2>What we collect</h2>
+  <p>Skylark has no accounts, no ads and no analytics, and it sets no cookies. We do not run a server that receives your data.</p>
+  <h2>What stays in your browser</h2>
+  <p>Your temperature unit and last chosen place are saved in your browser’s local storage so the site opens where you left off. Clear your site data to remove them.</p>
+  <h2>What is sent to third parties</h2>
+  <p>City names you type are sent to the Open-Meteo geocoding service. The coordinates of the chosen place are sent to Open-Meteo for the forecast. If you tap “Use my location”, your browser asks for permission first; your coordinates are then sent to BigDataCloud to find a place name, and to Open-Meteo for the forecast. These services see your IP address as any website would. See their own privacy policies for how they handle it.</p>
+  <p>Fonts and Bootstrap styles load from Google Fonts and jsDelivr. Our hosting provider may keep standard server logs.</p>
+  <h2>Contact</h2>
+  <p>Questions: <a href="mailto:hello@skylark.example">hello@skylark.example</a></p>
+</section>
+
+<section data-view="/terms" class="doc panel" hidden>
+  <h1>Terms of use</h1>
+  <p>Last updated: October 27, 2026.</p>
+  <h2>Using Skylark</h2>
+  <p>Skylark is provided free for personal, informational use. By using it you agree to these terms.</p>
+  <h2>No guarantee</h2>
+  <p>Forecasts are estimates and can be wrong or unavailable. Do not rely on Skylark for decisions where safety, health, property or travel are at risk. Follow your national weather service for warnings.</p>
+  <h2>Third-party data</h2>
+  <p>Weather data is provided by Open-Meteo.com under CC BY 4.0, and place names by BigDataCloud. We do not control these services and are not responsible for their accuracy or availability.</p>
+  <h2>Liability</h2>
+  <p>To the fullest extent permitted by law, Skylark is provided “as is” and its owner is not liable for any loss arising from its use.</p>
+  <h2>Changes</h2>
+  <p>We may update these terms and the privacy policy. The date at the top shows the latest version.</p>
+</section>
+
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="sh-t" tabindex="-1">
+    <div class="sh-top"><div class="grab" aria-hidden="true"></div><button type="button" class="btn sh-x" data-close aria-label="Close"><svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sh-c"></div>
+  </div>
+</div>
+
+<footer class="container py-4 small">
+  <nav class="d-flex flex-wrap gap-3 mb-2" aria-label="Footer"><a href="#/faq">FAQ</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a></nav>
+  <p class="mb-1">© <span id="yr">2026</span> <a href="https://wa.me/234XXXXXXXXXX?text=Hello%20Geekydreams%20Technologies" target="_blank" rel="noopener">Geekydreams Technologies</a>. All rights reserved. Tap the name to chat with us on WhatsApp.</p>
+  <p class="mb-0 opacity-75">Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Place lookup by <a href="https://www.bigdatacloud.com/">BigDataCloud</a>.</p>
+</footer>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
